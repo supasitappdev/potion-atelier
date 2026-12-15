@@ -257,7 +257,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold)),
                         Text(
-                          '${Chapter.forLevel(widget.level.number).title}'
+                          '${widget.mode == GameMode.daily ? Economy.dateKey(app.nowUtc) : Chapter.forLevel(widget.level.number).title}'
                           '${widget.level.hasMystery ? ' · Mystery' : ''}'
                           ' · Moves ${session.moveCount}',
                           style: TextStyle(
