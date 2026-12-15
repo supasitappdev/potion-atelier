@@ -20,7 +20,6 @@ class ShopScreen extends StatelessWidget {
         actions: const [Padding(padding: EdgeInsets.only(right: 12), child: GoldChip())],
         child: Column(
           children: [
-            const SizedBox(height: kToolbarHeight),
             const TabBar(
               labelColor: AppColors.gold,
               unselectedLabelColor: AppColors.parchment,

@@ -22,7 +22,7 @@ class SettingsScreen extends StatelessWidget {
     return SceneScaffold(
       title: 'Settings',
       child: ListView(
-        padding: const EdgeInsets.only(top: kToolbarHeight),
+        padding: const EdgeInsets.only(bottom: 120),
         children: [
           toggle('Music', 'Background music', s.music, (v) => s.music = v),
           toggle('Sound effects', 'Pours, corks and sparkles', s.sfx, (v) => s.sfx = v),

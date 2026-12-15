@@ -27,7 +27,7 @@ class GrimoireScreen extends StatelessWidget {
     return SceneScaffold(
       title: 'Potion Grimoire  $owned/${Catalog.potions.length}',
       child: GridView.count(
-        padding: const EdgeInsets.fromLTRB(16, kToolbarHeight + 8, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
         crossAxisCount: 3,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
@@ -67,7 +67,7 @@ class _PotionCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppColors.parchment.withValues(alpha: unlocked ? 0.95 : 0.25),
+          color: unlocked ? AppColors.parchment : AppColors.mystic,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: rarityColor(potion.rarity), width: 2),
         ),
@@ -81,7 +81,7 @@ class _PotionCard extends StatelessWidget {
               ),
             ),
             Text(
-              unlocked ? potion.name : 'Locked',
+              unlocked ? potion.name : unlockText(potion),
               textAlign: TextAlign.center,
               maxLines: 2,
               style: TextStyle(

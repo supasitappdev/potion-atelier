@@ -16,7 +16,6 @@ class LevelSelectScreen extends StatelessWidget {
       title: 'Adventure',
       child: CustomScrollView(
         slivers: [
-          const SliverToBoxAdapter(child: SizedBox(height: kToolbarHeight)),
           for (final chapter in Chapter.values) ...[
             SliverToBoxAdapter(
               child: Padding(

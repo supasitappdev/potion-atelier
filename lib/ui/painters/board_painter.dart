@@ -137,9 +137,11 @@ class BoardPainter extends CustomPainter {
     final src = slots[p.from];
     final dst = slots[p.to];
     final dir = dst.center.dx >= src.center.dx ? 1.0 : -1.0;
-    final angle = dir * 1.15;
+    // Hold the source high above the target so its tilted body clears the
+    // target and its neighbours, even when the two bottles are side by side.
+    final angle = dir * 1.05;
     final dstGeo = BottleGeometry(dst, style.shape);
-    final desiredMouth = dstGeo.mouth.translate(-dir * src.width * 0.15, -src.height * 0.12);
+    final desiredMouth = dstGeo.mouth.translate(-dir * src.width * 0.1, -src.height * 0.3);
     final v = Offset(0, -src.height / 2);
     final rotated = Offset(
       v.dx * math.cos(angle) - v.dy * math.sin(angle),
@@ -349,9 +351,10 @@ List<Rect> layoutBottles(Size size, int count) {
   final rows = count <= 5 ? 1 : 2;
   final perRow = (count / rows).ceil();
   final colW = size.width / perRow;
-  final maxW = colW * 0.62;
+  final maxW = colW * 0.72;
   final rowH = size.height / rows;
-  final bottleW = math.min(maxW, math.min(62.0, rowH / 3.2));
+  // Leave headroom in each row for the lift and the pour pose.
+  final bottleW = math.min(maxW, math.min(84.0, rowH / 3.6));
   final bottleH = bottleW * 2.9;
   final out = <Rect>[];
   for (var i = 0; i < count; i++) {
