@@ -133,6 +133,13 @@ void main() {
     await shot(tester, '03_map_seam');
   });
 
+  testWidgets('map fresh', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Adventure'));
+    await tester.pumpAndSettle();
+    await shot(tester, '02b_map_fresh');
+  });
+
   testWidgets('game', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.text('Play'));
