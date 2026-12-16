@@ -38,7 +38,6 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
     final app = AppScope.of(context);
     return Scaffold(
       backgroundColor: AppColors.deepIndigo,
-      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Text(
           'Adventure',
@@ -50,7 +49,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
           ),
         ),
         foregroundColor: AppColors.cream,
-        backgroundColor: AppColors.deepIndigo.withValues(alpha: 0.55),
+        backgroundColor: AppColors.deepIndigo,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         actions: const [
@@ -103,9 +102,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
                   ),
                 ),
               ],
-              SliverToBoxAdapter(
-                child: SizedBox(height: MediaQuery.paddingOf(context).top + 56),
-              ),
+              SliverToBoxAdapter(child: SizedBox(height: 8)),
             ],
           );
         },
@@ -293,6 +290,30 @@ class _ChapterMap extends StatelessWidget {
                 );
               },
             ),
+          // The pointer goes on top of every marker so the next one up the
+          // path can't cover it.
+          if (app.nextAdventureNumber >= chapter.firstLevel &&
+              app.nextAdventureNumber <= last)
+            Builder(
+              builder: (context) {
+                final p = _markerPos(
+                  chapter,
+                  app.nextAdventureNumber,
+                  width,
+                  mapH,
+                  maxLevel,
+                );
+                return Positioned(
+                  left: p.dx - 20,
+                  top: p.dy - marker / 2 - 44,
+                  width: 40,
+                  height: 40,
+                  child: IgnorePointer(
+                    child: ArtImage(Art.item('hand_pointer')),
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );
@@ -436,11 +457,6 @@ class _LevelMarker extends StatelessWidget {
                 top: -10,
                 right: -8,
                 child: ArtImage(Art.item('star_full'), size: 22),
-              ),
-            if (current)
-              Positioned(
-                top: -34,
-                child: ArtImage(Art.item('hand_pointer'), size: 30),
               ),
           ],
         ),

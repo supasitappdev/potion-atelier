@@ -114,15 +114,18 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                const ListTile(
+                  leading: ArtImage(Art.logo, size: 30),
+                  title: Text(
+                    'Potion Atelier 1.0.0',
+                    style: TextStyle(color: AppColors.parchment),
+                  ),
+                  subtitle: Text(
+                    'Pocketlark Studio',
+                    style: TextStyle(color: Colors.white60),
+                  ),
+                ),
               ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Center(child: ArtImage(Art.logo, width: 160)),
-          const Center(
-            child: Text(
-              'Potion Atelier 1.0.0 · Pocketlark Studio',
-              style: TextStyle(color: Colors.white60, fontSize: 12),
             ),
           ),
         ],

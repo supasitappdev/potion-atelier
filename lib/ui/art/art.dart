@@ -83,6 +83,7 @@ class ArtImage extends StatelessWidget {
     this.fit,
     this.color,
     this.colorBlendMode,
+    this.decodeWidth,
   });
 
   final String asset;
@@ -93,6 +94,10 @@ class ArtImage extends StatelessWidget {
   final Color? color;
   final BlendMode? colorBlendMode;
 
+  /// Decode at this pixel width instead of full size (for thumbnails of
+  /// large paintings, so they don't hold a 1080 x 1920 bitmap each).
+  final int? decodeWidth;
+
   @override
   Widget build(BuildContext context) => Image.asset(
     asset,
@@ -101,6 +106,7 @@ class ArtImage extends StatelessWidget {
     fit: fit ?? BoxFit.contain,
     color: color,
     colorBlendMode: colorBlendMode,
+    cacheWidth: decodeWidth,
     filterQuality: FilterQuality.medium,
     excludeFromSemantics: true,
     gaplessPlayback: true,

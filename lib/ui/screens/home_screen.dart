@@ -209,6 +209,15 @@ class _AdOffer extends StatelessWidget {
           : Padding(
               padding: const EdgeInsets.only(top: 8),
               child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  backgroundColor: AppColors.deepIndigo.withValues(alpha: 0.75),
+                  shape: StadiumBorder(
+                    side: BorderSide(
+                      color: AppColors.gold.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(10, 4, 16, 4),
+                ),
                 onPressed: onTap,
                 icon: ArtImage(
                   gift ? Art.item('gift_box') : Art.icon('video_ad'),
