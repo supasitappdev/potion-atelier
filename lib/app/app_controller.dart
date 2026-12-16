@@ -99,7 +99,22 @@ class AppController extends ChangeNotifier {
   LevelDef adventureLevel(int number) =>
       pack.adventure[(number - 1).clamp(0, pack.adventure.length - 1)];
 
-  bool isUnlocked(int number) => number <= save.currentLevel;
+  bool isUnlocked(int number) => unlockAllForTesting || number <= save.currentLevel;
+
+  /// Tester-only: every Adventure level is playable until the app restarts.
+  /// Set from the code field in Settings, which only test builds show.
+  bool unlockAllForTesting = false;
+
+  /// Code that turns on [unlockAllForTesting] (debug / FAKE_SERVICES builds).
+  static const testerUnlockCode = 'POTION300';
+
+  /// Returns true when [code] is a tester code and it was applied.
+  bool applyTesterCode(String code) {
+    if (code.trim().toUpperCase() != testerUnlockCode) return false;
+    unlockAllForTesting = true;
+    notifyListeners();
+    return true;
+  }
   bool isCompleted(LevelDef l) => save.completedLevels.contains(l.levelId);
 
   /// Next level to play from Home ("Continue").

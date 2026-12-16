@@ -49,6 +49,16 @@ void main() {
     }
   }
 
+  test('tester code unlocks every level, a wrong code does nothing', () async {
+    final c = await build();
+    expect(c.isUnlocked(5), isFalse);
+    expect(c.applyTesterCode('nope'), isFalse);
+    expect(c.isUnlocked(5), isFalse);
+    expect(c.applyTesterCode(' potion300 '), isTrue);
+    expect(c.isUnlocked(c.adventureCount), isTrue);
+    expect(c.nextAdventureNumber, 1);
+  });
+
   test('win grants Gold once, saves, and clears the attempt', () async {
     final s = app.startLevel(app.adventureLevel(1), GameMode.adventure);
     expect(repo.raw!['board'], isNotNull);

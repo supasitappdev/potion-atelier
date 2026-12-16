@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
@@ -79,6 +80,23 @@ class SettingsScreen extends StatelessWidget {
           PanelCard(
             child: Column(
               children: [
+                if (showTesterTools)
+                  ListTile(
+                    leading: ArtImage(Art.icon('lock'), size: 30),
+                    title: const Text(
+                      'Tester code',
+                      style: TextStyle(color: AppColors.parchment),
+                    ),
+                    subtitle: Text(
+                      app.unlockAllForTesting
+                          ? 'All levels unlocked until the app restarts'
+                          : 'Test builds only',
+                      style: TextStyle(
+                        color: AppColors.parchment.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    onTap: () => _enterTesterCode(context),
+                  ),
                 ListTile(
                   leading: ArtImage(Art.icon('restart'), size: 30),
                   title: const Text(
@@ -132,6 +150,47 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The tester code field only exists in debug builds and in builds run with
+/// `--dart-define=FAKE_SERVICES=true`; release builds for players never show it.
+const showTesterTools = kDebugMode || bool.fromEnvironment('FAKE_SERVICES');
+
+Future<void> _enterTesterCode(BuildContext context) async {
+  final app = AppScope.read(context);
+  final controller = TextEditingController();
+  final code = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Tester code'),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.characters,
+        style: const TextStyle(color: AppColors.cream),
+        decoration: const InputDecoration(hintText: 'Enter code'),
+        onSubmitted: (v) => Navigator.pop(ctx, v),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, controller.text),
+          child: const Text('Apply'),
+        ),
+      ],
+    ),
+  );
+  controller.dispose();
+  if (code == null || !context.mounted) return;
+  showToast(
+    context,
+    app.applyTesterCode(code)
+        ? 'All Adventure levels unlocked.'
+        : 'Unknown code.',
+  );
 }
 
 /// Replace with the hosted policy URL before release (docs/store/privacy_policy.md).
