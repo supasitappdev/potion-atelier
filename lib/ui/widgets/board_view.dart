@@ -173,7 +173,7 @@ class BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
-        _slots = layoutBottles(size, s.board.bottleCount);
+        _slots = layoutBottles(size, s.board.bottleCount, s.board.capacity);
         return Semantics(
           label: 'Potion board with ${s.board.bottleCount} bottles',
           child: GestureDetector(

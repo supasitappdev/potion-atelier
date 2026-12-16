@@ -127,6 +127,7 @@ class _ThemesTab extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               child: ArtImage(
                 Art.gameplay(t.id),
+                decodeWidth: 360,
                 fit: BoxFit.cover,
                 width: double.infinity,
                 height: double.infinity,

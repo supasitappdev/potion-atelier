@@ -44,7 +44,12 @@ void main() {
         Chapter.crystal => (8, 10),
         Chapter.celestial => (9, 10),
       };
-      expect(c, inInclusiveRange(range.$1, range.$2), reason: l.levelId);
+      // Taller bottles (5-6 layers) use up to 2 fewer colors, and at most 8.
+      final low = range.$1 - (l.capacity - 4);
+      expect(c, inInclusiveRange(low, range.$2), reason: l.levelId);
+      expect(l.capacity, inInclusiveRange(4, 6), reason: l.levelId);
+      if (l.capacity == 6) expect(c, lessThanOrEqualTo(8), reason: l.levelId);
+      if (l.number < 40) expect(l.capacity, 4, reason: l.levelId);
       if (l.number <= 60) expect(l.hasMystery, isFalse, reason: l.levelId);
     }
     expect(pack.adventure.where((l) => l.hasMystery), isNotEmpty);

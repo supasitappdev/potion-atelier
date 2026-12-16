@@ -54,6 +54,16 @@ Spec adventureSpec(int n) {
   if (n >= 66 && n <= 120 && n % 3 == 0) hidden = 1;
   if (n > 120 && n <= 200 && n % 3 == 0) hidden = 2;
   if (n > 200 && n % 2 == 0) hidden = n > 250 ? 3 : 2;
+  // Taller bottles (5-6 layers) in some ranges; the other difficulty knobs
+  // drop there so the level stays fair (Off's layer plan, 2026-12-16).
+  final capacity = adventureCapacity(n);
+  if (capacity == 5) {
+    colors -= 1;
+    if (hidden > 0) hidden -= 1;
+  } else if (capacity == 6) {
+    colors = (colors - 2).clamp(5, 8);
+    if (hidden > 0) hidden -= 1;
+  }
   final hard = n > 20 && n % 5 == 0;
   // Gentle sawtooth target inside the chapter.
   final chapter = Chapter.forLevel(n);
@@ -67,7 +77,33 @@ Spec adventureSpec(int n) {
     Chapter.celestial => 7.5,
   };
   final target = base + 1.5 * t + (n % 10 >= 7 ? 0.5 : 0);
-  return Spec(GeneratorParams(colors: colors, hiddenPerBottle: hidden), hard, target);
+  return Spec(
+      GeneratorParams(colors: colors, hiddenPerBottle: hidden, capacity: capacity),
+      hard,
+      target);
+}
+
+/// Layers per bottle for adventure level [n].
+///   1-39: 4 | 40-54: 5 | 55-65: 6 | 66-85: 4 | 86-120: 5-6 | 121-175: 4
+///   176-200: 5-6 | 201-250: 4 | 251-300: 5-6
+/// In the 5-6 ranges the first part is mostly 5 and the later part mostly 6,
+/// with a 5 every few levels as a breather.
+int adventureCapacity(int n) {
+  if (n < 40) return 4;
+  if (n <= 54) return 5;
+  if (n <= 65) return 6;
+  if (n <= 85) return 4;
+  if (n <= 120) return mixed(n, 86, 120);
+  if (n <= 175) return 4;
+  if (n <= 200) return mixed(n, 176, 200);
+  if (n <= 250) return 4;
+  return mixed(n, 251, 300);
+}
+
+int mixed(int n, int first, int last) {
+  final half = first + (last - first) ~/ 2;
+  if (n < half) return n % 3 == 0 ? 6 : 5;
+  return n % 4 == 0 ? 5 : 6;
 }
 
 Spec dailySpec(int i) {

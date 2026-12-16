@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
@@ -79,6 +80,23 @@ class SettingsScreen extends StatelessWidget {
           PanelCard(
             child: Column(
               children: [
+                if (showTesterTools)
+                  ListTile(
+                    leading: ArtImage(Art.icon('lock'), size: 30),
+                    title: const Text(
+                      'Tester code',
+                      style: TextStyle(color: AppColors.parchment),
+                    ),
+                    subtitle: Text(
+                      app.unlockAllForTesting
+                          ? 'All levels unlocked until the app restarts'
+                          : 'Test builds only',
+                      style: TextStyle(
+                        color: AppColors.parchment.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    onTap: () => _enterTesterCode(context),
+                  ),
                 ListTile(
                   leading: ArtImage(Art.icon('restart'), size: 30),
                   title: const Text(
@@ -114,21 +132,80 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                const ListTile(
+                  leading: ArtImage(Art.logo, size: 30),
+                  title: Text(
+                    'Potion Atelier 1.0.0',
+                    style: TextStyle(color: AppColors.parchment),
+                  ),
+                  subtitle: Text(
+                    'Pocketlark Studio',
+                    style: TextStyle(color: Colors.white60),
+                  ),
+                ),
               ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Center(child: ArtImage(Art.logo, width: 160)),
-          const Center(
-            child: Text(
-              'Potion Atelier 1.0.0 · Pocketlark Studio',
-              style: TextStyle(color: Colors.white60, fontSize: 12),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// The tester code field only exists in debug builds and in builds run with
+/// `--dart-define=FAKE_SERVICES=true`; release builds for players never show it.
+const showTesterTools = kDebugMode || bool.fromEnvironment('FAKE_SERVICES');
+
+Future<void> _enterTesterCode(BuildContext context) async {
+  final app = AppScope.read(context);
+  final code = await showDialog<String>(
+    context: context,
+    builder: (_) => const _TesterCodeDialog(),
+  );
+  if (code == null || !context.mounted) return;
+  showToast(
+    context,
+    app.applyTesterCode(code) ? 'All Adventure levels unlocked.' : 'Unknown code.',
+  );
+}
+
+/// Owns its text controller so it is disposed with the dialog, after the
+/// closing animation, not while the field is still on screen.
+class _TesterCodeDialog extends StatefulWidget {
+  const _TesterCodeDialog();
+
+  @override
+  State<_TesterCodeDialog> createState() => _TesterCodeDialogState();
+}
+
+class _TesterCodeDialogState extends State<_TesterCodeDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Tester code'),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      textCapitalization: TextCapitalization.characters,
+      style: const TextStyle(color: AppColors.cream),
+      decoration: const InputDecoration(hintText: 'Enter code'),
+      onSubmitted: (v) => Navigator.pop(context, v),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(
+        onPressed: () => Navigator.pop(context, _controller.text),
+        child: const Text('Apply'),
+      ),
+    ],
+  );
 }
 
 /// Replace with the hosted policy URL before release (docs/store/privacy_policy.md).

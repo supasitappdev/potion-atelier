@@ -10,9 +10,10 @@ import '../palette.dart';
 import '../widgets/common.dart';
 import 'game_screen.dart';
 
-/// Levels shown on one copy of a chapter map. Long chapters repeat their
-/// map (every other copy mirrored) so markers keep a comfortable spacing.
-const _levelsPerMap = 20;
+/// Most levels shown on one copy of a chapter map. Long chapters repeat
+/// their map (every other copy mirrored) and share levels evenly between the
+/// copies, so markers never crowd on the path's tight bends.
+const _levelsPerMap = 16;
 const _bannerHeight = 64.0;
 
 /// The adventure map: painted chapter maps stacked bottom (level 1) to top,
@@ -38,7 +39,6 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
     final app = AppScope.of(context);
     return Scaffold(
       backgroundColor: AppColors.deepIndigo,
-      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Text(
           'Adventure',
@@ -50,7 +50,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
           ),
         ),
         foregroundColor: AppColors.cream,
-        backgroundColor: AppColors.deepIndigo.withValues(alpha: 0.55),
+        backgroundColor: AppColors.deepIndigo,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         actions: const [
@@ -103,9 +103,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
                   ),
                 ),
               ],
-              SliverToBoxAdapter(
-                child: SizedBox(height: MediaQuery.paddingOf(context).top + 56),
-              ),
+              SliverToBoxAdapter(child: SizedBox(height: 8)),
             ],
           );
         },
@@ -128,10 +126,20 @@ Offset _markerPos(
   int? maxLevel,
 ]) {
   final copies = _copies(ch, maxLevel ?? ch.lastLevel);
+  final count =
+      math.min(ch.lastLevel, maxLevel ?? ch.lastLevel) - ch.firstLevel + 1;
   final i = number - ch.firstLevel;
-  final copy = i ~/ _levelsPerMap;
-  final k = i % _levelsPerMap;
-  final (x, y) = _PathSampler.of(ch).at((k + 0.5) / _levelsPerMap);
+  int start(int c) => (c * count / copies).ceil();
+  var copy = (i * copies) ~/ count;
+  while (copy > 0 && i < start(copy)) {
+    copy--;
+  }
+  while (copy < copies - 1 && i >= start(copy + 1)) {
+    copy++;
+  }
+  final k = i - start(copy);
+  final n = start(copy + 1) - start(copy);
+  final (x, y) = _PathSampler.of(ch).at((k + 0.5) / n);
   final mirrored = copy.isOdd;
   final top = (copies - 1 - copy) * mapH;
   return Offset((mirrored ? 1 - x : x) * width, top + y * mapH);
@@ -236,7 +244,7 @@ class _ChapterMap extends StatelessWidget {
       for (var n = chapter.firstLevel; n <= last; n++)
         app.isCompleted(app.adventureLevel(n)),
     ].every((d) => d);
-    const marker = 46.0;
+    const marker = 44.0;
     return SizedBox(
       width: width,
       height: copies * mapH,
@@ -289,6 +297,42 @@ class _ChapterMap extends StatelessWidget {
                   child: _LevelMarker(
                     number: n,
                     current: n == app.nextAdventureNumber,
+                  ),
+                );
+              },
+            ),
+          // The pointer goes on top of every marker, on the side away from
+          // the next marker, with the finger aimed at the current level.
+          if (app.nextAdventureNumber >= chapter.firstLevel &&
+              app.nextAdventureNumber <= last)
+            Builder(
+              builder: (context) {
+                final n = app.nextAdventureNumber;
+                final p = _markerPos(chapter, n, width, mapH, maxLevel);
+                final other = n < last
+                    ? _markerPos(chapter, n + 1, width, mapH, maxLevel)
+                    : n > chapter.firstLevel
+                    ? _markerPos(chapter, n - 1, width, mapH, maxLevel)
+                    : p.translate(0, -1);
+                var dir = p - other;
+                dir = dir.distance == 0
+                    ? const Offset(0, -1)
+                    : dir / dir.distance;
+                // Keep the hand on screen near the left and right edges.
+                final c = p + dir * 42;
+                final center = Offset(c.dx.clamp(22.0, width - 22), c.dy);
+                final v = p - center;
+                final angle = math.atan2(v.dy, v.dx) - math.pi / 2;
+                return Positioned(
+                  left: center.dx - 20,
+                  top: center.dy - 20,
+                  width: 40,
+                  height: 40,
+                  child: IgnorePointer(
+                    child: Transform.rotate(
+                      angle: angle,
+                      child: ArtImage(Art.item('hand_pointer')),
+                    ),
                   ),
                 );
               },
@@ -436,11 +480,6 @@ class _LevelMarker extends StatelessWidget {
                 top: -10,
                 right: -8,
                 child: ArtImage(Art.item('star_full'), size: 22),
-              ),
-            if (current)
-              Positioned(
-                top: -34,
-                child: ArtImage(Art.item('hand_pointer'), size: 30),
               ),
           ],
         ),

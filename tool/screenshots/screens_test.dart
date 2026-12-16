@@ -133,6 +133,13 @@ void main() {
     await shot(tester, '03_map_seam');
   });
 
+  testWidgets('map fresh', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Adventure'));
+    await tester.pumpAndSettle();
+    await shot(tester, '02b_map_fresh');
+  });
+
   testWidgets('game', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.text('Play'));
@@ -167,6 +174,16 @@ void main() {
       await tester.tapAt(Offset(emptyX, box.top + box.height * 0.72));
       await tester.pump(const Duration(milliseconds: 360));
       await shot(tester, '05_game_pouring');
+    });
+  }
+
+  // Taller 5 and 6 layer bottles.
+  for (final n in [41, 55, 102, 177, 252]) {
+    testWidgets('game level $n', (tester) async {
+      await pumpApp(tester, setup: (c) => c.save.currentLevel = n);
+      await tester.tap(find.text('Play'));
+      await tester.pumpAndSettle();
+      await shot(tester, '06_layers_level$n');
     });
   }
 

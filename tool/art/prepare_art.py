@@ -39,13 +39,29 @@ MAX_SIDE = {
 SKIP = {'app_icon_1024.png', 'app_icon_foreground.png', 'app_icon_background.png'}
 
 
-def save_webp(im, path, quality=86):
+# Small UI art (icons, items) is stored lossless: lossy alpha leaves faint
+# noise that some GPUs (the emulator) draw as a box around the icon.
+LOSSLESS = {'icons', 'items'}
+
+
+def save_webp(im, path, quality=86, lossless=False):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if im.mode not in ('RGB', 'RGBA'):
         im = im.convert('RGBA')
     if im.mode == 'RGBA' and im.getchannel('A').getextrema()[0] == 255:
         im = im.convert('RGB')
-    im.save(path, 'WEBP', quality=quality, method=6)
+    if im.mode == 'RGBA':
+        # Clean fully transparent pixels: zero color, and drop alpha noise.
+        r, g, b, a = im.split()
+        a = a.point(lambda v: 0 if v < 4 else v)
+        mask = a.point(lambda v: 255 if v else 0)
+        black = Image.new('RGB', im.size)
+        rgb = Image.composite(Image.merge('RGB', (r, g, b)), black, mask)
+        im = Image.merge('RGBA', (*rgb.split(), a))
+    if lossless:
+        im.save(path, 'WEBP', lossless=True, quality=100, method=6, exact=True)
+    else:
+        im.save(path, 'WEBP', quality=quality, alpha_quality=100, method=6, exact=True)
 
 
 def trim(im, pad_ratio=0.04):
@@ -73,7 +89,7 @@ def convert_assets():
             if limit and max(im.size) > limit:
                 im.thumbnail((limit, limit), Image.LANCZOS)
             out = os.path.join(OUT, folder, name[:-4] + '.webp')
-            save_webp(im, out)
+            save_webp(im, out, lossless=folder in LOSSLESS)
             total += os.path.getsize(out)
     print('app art: %.1f MB' % (total / 1e6))
 
