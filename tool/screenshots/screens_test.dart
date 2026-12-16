@@ -177,6 +177,16 @@ void main() {
     });
   }
 
+  // Taller 5 and 6 layer bottles.
+  for (final n in [41, 55, 102, 177, 252]) {
+    testWidgets('game level $n', (tester) async {
+      await pumpApp(tester, setup: (c) => c.save.currentLevel = n);
+      await tester.tap(find.text('Play'));
+      await tester.pumpAndSettle();
+      await shot(tester, '06_layers_level$n');
+    });
+  }
+
   testWidgets('shop', (tester) async {
     await pumpApp(tester, setup: progress);
     await tester.tap(find.text('Shop'));

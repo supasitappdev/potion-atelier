@@ -80,14 +80,43 @@ class BottleSpec {
       tubes.contains(skinId) ? 227.5 : 376.8;
   static double neckBottom(String skinId) => tubes.contains(skinId) ? 168 : 270;
   static double neckWidth(String skinId) => tubes.contains(skinId) ? 344 : 200;
+
+  /// Band of the body with straight glass sides. Bottles with 5 or 6 layers
+  /// stretch only this band, so the cork, neck, shoulder and base keep their
+  /// painted shape and each layer stays thick enough to read.
+  static const stretchTop = 560.0;
+  static const stretchBottom = 960.0;
+
+  /// Sprite pixels added to the stretch band for [capacity] layers.
+  static double extraFor(int capacity) =>
+      capacity <= 4 ? 0 : (capacity - 4) * 165.0;
+
+  /// Height of the stretched sprite, in sprite pixels.
+  static double heightFor(int capacity) => height + extraFor(capacity);
+
+  /// Width : height of the hitbox for [capacity] layers (1 : 2.9 at 4).
+  static double aspectFor(int capacity) => heightFor(capacity) / width;
+
+  /// Maps a y on the original sprite to the stretched sprite.
+  static double stretchY(double y, int capacity) {
+    final extra = extraFor(capacity);
+    if (extra == 0 || y <= stretchTop) return y;
+    if (y >= stretchBottom) return y + extra;
+    final band = stretchBottom - stretchTop;
+    return stretchTop + (y - stretchTop) * (band + extra) / band;
+  }
 }
 
-/// Geometry of one bottle placed in [r] (the hitbox, 1 : 2.9).
+/// Geometry of one bottle placed in [r] (the hitbox: 1 : 2.9 at 4 layers,
+/// taller for 5 and 6, see [BottleSpec.aspectFor]).
 class BottleGeometry {
-  BottleGeometry(this.r, this.skinId) {
+  BottleGeometry(this.r, this.skinId, [this.capacity = 4]) {
     final sx = r.width / BottleSpec.width;
-    final sy = r.height / BottleSpec.height;
-    Offset at(double x, double y) => Offset(r.left + x * sx, r.top + y * sy);
+    final sy = r.height / BottleSpec.heightFor(capacity);
+    Offset at(double x, double y) => Offset(
+      r.left + x * sx,
+      r.top + BottleSpec.stretchY(y, capacity) * sy,
+    );
     final nw = BottleSpec.neckWidth(skinId);
     neck = Rect.fromPoints(
       at(200 - nw / 2, BottleSpec.mouthY),
@@ -102,13 +131,13 @@ class BottleGeometry {
     final pts = bottleLiquidClip[skinId] ?? bottleLiquidClip['classic']!;
     outline = Path()
       ..addPolygon([
-        for (final (x, y) in pts)
-          Offset(r.left + x * r.width, r.top + y * r.height),
+        for (final (x, y) in pts) at(x * BottleSpec.width, y * BottleSpec.height),
       ], true);
   }
 
   final Rect r;
   final String skinId;
+  final int capacity;
   late final Rect neck;
   late final Rect body;
 
@@ -122,8 +151,8 @@ class BottleGeometry {
   late final Path outline;
 
   /// Mouth position relative to the bottle center (the pour pivot).
-  static Offset mouthFromCenter(Size s) => Offset(
-    0,
-    -(BottleSpec.height / 2 - BottleSpec.mouthY) / BottleSpec.height * s.height,
-  );
+  static Offset mouthFromCenter(Size s, [int capacity = 4]) {
+    final h = BottleSpec.heightFor(capacity);
+    return Offset(0, -(h / 2 - BottleSpec.mouthY) / h * s.height);
+  }
 }

@@ -126,7 +126,7 @@ class BoardPainter extends CustomPainter {
         Offset(math.sin(shake * math.pi * 6) * 6 * (1 - shake), 0),
       );
     }
-    final geo = BottleGeometry(rect, style.skinId);
+    final geo = BottleGeometry(rect, style.skinId, board.capacity);
     canvas.save();
     if (p != null && i == p.from && !p.reduceMotion) {
       final (center, angle) = _pourPose(p);
@@ -156,12 +156,12 @@ class BoardPainter extends CustomPainter {
     // Hold the source high above the target so its tilted body clears the
     // target and its neighbours, even when the two bottles are side by side.
     final angle = dir * 1.05;
-    final dstGeo = BottleGeometry(dst, style.skinId);
+    final dstGeo = BottleGeometry(dst, style.skinId, board.capacity);
     final desiredMouth = dstGeo.mouth.translate(
       -dir * src.width * 0.1,
       -src.height * 0.3,
     );
-    final v = BottleGeometry.mouthFromCenter(src.size);
+    final v = BottleGeometry.mouthFromCenter(src.size, board.capacity);
     final rotated = Offset(
       v.dx * math.cos(angle) - v.dy * math.sin(angle),
       v.dx * math.sin(angle) + v.dy * math.cos(angle),
@@ -172,14 +172,14 @@ class BoardPainter extends CustomPainter {
   void _paintStream(Canvas canvas, PourAnimation p) {
     final (center, angle) = _pourPose(p);
     final src = slots[p.from];
-    final v = BottleGeometry.mouthFromCenter(src.size);
+    final v = BottleGeometry.mouthFromCenter(src.size, board.capacity);
     final mouth =
         center +
         Offset(
           v.dx * math.cos(angle) - v.dy * math.sin(angle),
           v.dx * math.sin(angle) + v.dy * math.cos(angle),
         );
-    final dstGeo = BottleGeometry(slots[p.to], style.skinId);
+    final dstGeo = BottleGeometry(slots[p.to], style.skinId, board.capacity);
     final area = dstGeo.liquidArea;
     final unitH = area.height / board.capacity;
     final level = p.before.bottles[p.to].length + p.count * p.pourProgress;
@@ -248,16 +248,36 @@ class BoardPainter extends CustomPainter {
     final img = sprite;
     if (img != null) {
       final k = img.height / BottleSpec.height;
-      final corkPx = BottleSpec.corkBottom * k;
       final paint = Paint()..filterQuality = FilterQuality.medium;
-      final top = complete ? 0.0 : corkPx;
-      final dstTop = geo.r.top + geo.r.height * (top / img.height);
-      canvas.drawImageRect(
-        img,
-        Rect.fromLTRB(0, top, img.width.toDouble(), img.height.toDouble()),
-        Rect.fromLTRB(geo.r.left, dstTop, geo.r.right, geo.r.bottom),
-        paint,
-      );
+      final r = geo.r;
+      final sy = r.height / BottleSpec.heightFor(geo.capacity);
+      final w = img.width.toDouble();
+      // Draw in three slices: top and base as painted, the straight middle
+      // band stretched for 5-6 layer bottles. Skip the cork band until the
+      // bottle is complete.
+      void slice(double from, double to) {
+        if (to <= from) return;
+        canvas.drawImageRect(
+          img,
+          Rect.fromLTRB(0, from * k, w, to * k),
+          Rect.fromLTRB(
+            r.left,
+            r.top + BottleSpec.stretchY(from, geo.capacity) * sy,
+            r.right,
+            r.top + BottleSpec.stretchY(to, geo.capacity) * sy,
+          ),
+          paint,
+        );
+      }
+
+      final top = complete ? 0.0 : BottleSpec.corkBottom;
+      if (BottleSpec.extraFor(geo.capacity) == 0) {
+        slice(top, BottleSpec.height);
+      } else {
+        slice(top, BottleSpec.stretchTop);
+        slice(BottleSpec.stretchTop, BottleSpec.stretchBottom);
+        slice(BottleSpec.stretchBottom, BottleSpec.height);
+      }
     } else {
       canvas.drawPath(
         outline,
@@ -460,7 +480,9 @@ class BoardPainter extends CustomPainter {
 }
 
 /// Computes bottle hitboxes: one row up to 5 bottles, otherwise two rows.
-List<Rect> layoutBottles(Size size, int count) {
+/// Bottles with 5-6 layers are taller ([capacity]); they keep the same
+/// headroom, so in a short row they get a little narrower instead.
+List<Rect> layoutBottles(Size size, int count, [int capacity = 4]) {
   if (count == 0) return const [];
   final rows = count <= 5 ? 1 : 2;
   final perRow = (count / rows).ceil();
@@ -468,8 +490,9 @@ List<Rect> layoutBottles(Size size, int count) {
   final maxW = colW * 0.72;
   final rowH = size.height / rows;
   // Leave headroom in each row for the lift and the pour pose.
-  final bottleW = math.min(maxW, math.min(84.0, rowH / 3.6));
-  final bottleH = bottleW * 2.9;
+  final aspect = BottleSpec.aspectFor(capacity);
+  final bottleW = math.min(maxW, math.min(84.0, rowH / (3.6 * aspect / 2.9)));
+  final bottleH = bottleW * aspect;
   final out = <Rect>[];
   for (var i = 0; i < count; i++) {
     final row = i ~/ perRow;

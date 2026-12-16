@@ -146,7 +146,8 @@ class LevelGenerator {
         0.05 * switches +
         0.03 * moves +
         2.5 * deadEnd +
-        0.05 * hiddenLayers -
+        0.05 * hiddenLayers +
+        0.6 * (board.capacity - defaultCapacity) -
         0.8 * (empties - 2) -
         0.6;
     score = score.clamp(1.0, 10.0);
