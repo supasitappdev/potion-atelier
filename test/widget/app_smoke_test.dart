@@ -30,7 +30,7 @@ void main() {
 
   testWidgets('home shows the main entry points', (tester) async {
     await pumpApp(tester);
-    expect(find.text('Potion Atelier'), findsOneWidget);
+    expect(find.bySemanticsLabel('Potion Atelier'), findsOneWidget);
     expect(find.text('Play'), findsOneWidget);
     expect(find.text('Grimoire'), findsOneWidget);
     expect(find.text('Shop'), findsOneWidget);

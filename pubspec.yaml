@@ -58,6 +58,16 @@ flutter:
 
   assets:
     - assets/levels/
+    - assets/images/branding/
+    - assets/images/backgrounds/
+    - assets/images/map/
+    - assets/images/mascot/
+    - assets/images/potions/
+    - assets/images/bottles/shop/
+    - assets/images/bottles/ingame/
+    - assets/images/items/
+    - assets/images/icons/
+    - assets/images/shop/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_controller.dart';
@@ -6,6 +5,7 @@ import '../../core/board.dart';
 import '../../core/economy.dart';
 import '../../core/game_session.dart';
 import '../../core/level.dart';
+import '../art/art.dart';
 import '../painters/skins.dart';
 import '../palette.dart';
 import '../widgets/board_view.dart';
@@ -48,7 +48,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
       // State is committed on every pour; finish visuals and save.
       _boardKey.currentState?.finishAnimations();
       if (!session.isWon) app.saveAttempt(session);
@@ -75,16 +76,23 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _showResult(LevelReward reward) async {
-    final next = await showResultSheet(context, session: session, reward: reward);
+    final next = await showResultSheet(
+      context,
+      session: session,
+      reward: reward,
+    );
     if (!mounted) return;
     await app.maybeShowInterstitial();
     if (!mounted) return;
-    if (next == ResultAction.next && widget.mode == GameMode.adventure &&
+    if (next == ResultAction.next &&
+        widget.mode == GameMode.adventure &&
         widget.level.number < app.adventureCount) {
       final level = app.adventureLevel(widget.level.number + 1);
-      Navigator.of(context).pushReplacement(MaterialPageRoute(
-        builder: (_) => GameScreen(level: level, mode: GameMode.adventure),
-      ));
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => GameScreen(level: level, mode: GameMode.adventure),
+        ),
+      );
     } else {
       Navigator.of(context).pop();
     }
@@ -134,9 +142,17 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           context: context,
           builder: (ctx) => AlertDialog(
             title: const Text('The brew is stuck'),
-            content: const Text(
-                'There is no way to finish from here. Undo a few pours or restart the level. '
-                'No Gold was used.'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ArtImage(Art.mascot('sad'), size: 110),
+                const SizedBox(height: 8),
+                const Text(
+                  'There is no way to finish from here. Undo a few pours or restart the level. '
+                  'No Gold was used.',
+                ),
+              ],
+            ),
             actions: [
               TextButton(
                 onPressed: () {
@@ -168,7 +184,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   Future<BoosterSource?> _chooseSource(String kind) {
     final isHint = kind == 'hint';
-    final cost = isHint ? app.economy.config.hintCost : app.economy.config.extraBottleCost;
+    final cost = isHint
+        ? app.economy.config.hintCost
+        : app.economy.config.extraBottleCost;
     final have = app.economy.inventory(kind);
     return showModalBottomSheet<BoosterSource>(
       context: context,
@@ -180,8 +198,18 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             builder: (ctx, adReady, _) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(isHint ? 'Hint' : 'Extra Bottle',
-                    style: const TextStyle(fontSize: 22, color: AppColors.parchment)),
+                ArtImage(
+                  isHint ? Art.mascot('thinking') : Art.icon('extra_bottle'),
+                  size: 96,
+                ),
+                Text(
+                  isHint ? 'Hint' : 'Extra Bottle',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    color: AppColors.gold,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(height: 6),
                 Text(
                   isHint
@@ -195,12 +223,14 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   AtelierButton(
                     label: 'Use one ($have left)',
                     primary: true,
-                    onPressed: () => Navigator.pop(ctx, BoosterSource.inventory),
+                    onPressed: () =>
+                        Navigator.pop(ctx, BoosterSource.inventory),
                   ),
                   const SizedBox(height: 10),
                 ],
                 AtelierButton(
                   label: 'Use $cost Gold',
+                  iconAsset: Art.coin,
                   onPressed: app.save.gold >= cost
                       ? () => Navigator.pop(ctx, BoosterSource.gold)
                       : null,
@@ -208,8 +238,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 const SizedBox(height: 10),
                 AtelierButton(
                   label: adReady ? 'Watch a video' : 'Video not available',
-                  icon: Icons.play_circle_outline,
-                  onPressed: adReady ? () => Navigator.pop(ctx, BoosterSource.ad) : null,
+                  iconAsset: Art.icon('video_ad'),
+                  onPressed: adReady
+                      ? () => Navigator.pop(ctx, BoosterSource.ad)
+                      : null,
                 ),
               ],
             ),
@@ -236,6 +268,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         }
       },
       child: SceneScaffold(
+        background: widget.mode == GameMode.daily
+            ? Art.daily
+            : Art.gameplay(app.save.selectedTheme),
         child: Column(
           children: [
             Padding(
@@ -244,25 +279,39 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 children: [
                   IconButton(
                     tooltip: 'Back',
-                    icon: const Icon(Icons.arrow_back, color: AppColors.parchment),
+                    icon: const Icon(
+                      Icons.arrow_back,
+                      color: AppColors.cream,
+                      shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
+                    ),
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title,
-                            style: const TextStyle(
-                                color: AppColors.parchment,
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold)),
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            color: AppColors.gold,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            shadows: [
+                              Shadow(color: Colors.black87, blurRadius: 6),
+                            ],
+                          ),
+                        ),
                         Text(
                           '${widget.mode == GameMode.daily ? Economy.dateKey(app.nowUtc) : Chapter.forLevel(widget.level.number).title}'
                           '${widget.level.hasMystery ? ' · Mystery' : ''}'
                           ' · Moves ${session.moveCount}',
                           style: TextStyle(
-                              color: AppColors.parchment.withValues(alpha: 0.7),
-                              fontSize: 12),
+                            color: AppColors.cream.withValues(alpha: 0.85),
+                            fontSize: 12,
+                            shadows: const [
+                              Shadow(color: Colors.black87, blurRadius: 4),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -290,31 +339,40 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _ToolButton(
-                    icon: Icons.undo,
+                  RoundArtButton(
+                    iconAsset: Art.icon('undo'),
                     label: 'Undo',
-                    onPressed: session.canUndo && !session.inputLocked ? _undo : null,
+                    size: 56,
+                    onPressed: session.canUndo && !session.inputLocked
+                        ? _undo
+                        : null,
                   ),
-                  _ToolButton(
-                    icon: Icons.refresh,
+                  RoundArtButton(
+                    iconAsset: Art.icon('restart'),
                     label: 'Restart',
+                    size: 56,
                     onPressed: session.isWon ? null : _restart,
                   ),
-                  _ToolButton(
-                    icon: Icons.lightbulb_outline,
+                  RoundArtButton(
+                    iconAsset: Art.icon('hint'),
                     label: 'Hint',
+                    size: 56,
                     badge: hintCount > 0 ? '$hintCount' : null,
-                    onPressed: _busy || session.isWon ? null : () => _booster('hint'),
+                    onPressed: _busy || session.isWon
+                        ? null
+                        : () => _booster('hint'),
                   ),
-                  _ToolButton(
-                    icon: Icons.science_outlined,
+                  RoundArtButton(
+                    iconAsset: Art.icon('extra_bottle'),
                     label: 'Bottle',
+                    size: 56,
                     badge: bottleCount > 0 ? '$bottleCount' : null,
-                    onPressed: _busy || session.isWon || !session.canAddExtraBottle
+                    onPressed:
+                        _busy || session.isWon || !session.canAddExtraBottle
                         ? null
                         : () => _booster('extraBottle'),
                   ),
@@ -341,64 +399,25 @@ class _TutorialHint extends StatelessWidget {
     };
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.parchment.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(text, style: const TextStyle(color: AppColors.ink)),
-    );
-  }
-}
-
-class _ToolButton extends StatelessWidget {
-  const _ToolButton({required this.icon, required this.label, this.onPressed, this.badge});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onPressed;
-  final String? badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onPressed != null;
-    return Semantics(
-      button: true,
-      label: label,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(14),
-        child: Opacity(
-          opacity: enabled ? 1 : 0.4,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Badge(
-                  isLabelVisible: badge != null,
-                  label: Text(badge ?? ''),
-                  backgroundColor: AppColors.gold,
-                  textColor: AppColors.ink,
-                  child: Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: AppColors.wood,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.gold.withValues(alpha: 0.5)),
-                    ),
-                    child: Icon(icon, color: AppColors.parchment),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(label, style: const TextStyle(color: AppColors.parchment, fontSize: 12)),
-              ],
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      decoration: panelDecoration(cream: true),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
-        ),
+          if (number == 1) ...[
+            const SizedBox(width: 8),
+            ArtImage(Art.item('hand_pointer'), size: 44),
+          ],
+        ],
       ),
     );
   }
 }
-

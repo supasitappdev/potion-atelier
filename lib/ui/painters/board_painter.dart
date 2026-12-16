@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -52,6 +53,7 @@ class BoardPainter extends CustomPainter {
     this.shakeIndex,
     this.shake = 0,
     this.sparkle = 0,
+    this.sprite,
   });
 
   final Board board;
@@ -67,6 +69,9 @@ class BoardPainter extends CustomPainter {
   /// 0..1 looping value for the twinkle on finished bottles.
   final double sparkle;
 
+  /// The skin's glass sprite; null until decoded (a drawn outline stands in).
+  final ui.Image? sprite;
+
   @override
   void paint(Canvas canvas, Size size) {
     final p = pour;
@@ -79,7 +84,10 @@ class BoardPainter extends CustomPainter {
     for (final i in order) {
       _paintSlot(canvas, i);
     }
-    if (p != null && !p.reduceMotion && p.pourProgress > 0 && p.pourProgress < 1) {
+    if (p != null &&
+        !p.reduceMotion &&
+        p.pourProgress > 0 &&
+        p.pourProgress < 1) {
       _paintStream(canvas, p);
     }
   }
@@ -114,9 +122,11 @@ class BoardPainter extends CustomPainter {
     final lift = rect.height * 0.12;
     if (selected == i) rect = rect.shift(Offset(0, -lift));
     if (shakeIndex == i && shake > 0) {
-      rect = rect.shift(Offset(math.sin(shake * math.pi * 6) * 6 * (1 - shake), 0));
+      rect = rect.shift(
+        Offset(math.sin(shake * math.pi * 6) * 6 * (1 - shake), 0),
+      );
     }
-    final geo = BottleGeometry(rect, style.shape);
+    final geo = BottleGeometry(rect, style.skinId);
     canvas.save();
     if (p != null && i == p.from && !p.reduceMotion) {
       final (center, angle) = _pourPose(p);
@@ -126,9 +136,15 @@ class BoardPainter extends CustomPainter {
       canvas.rotate(angle * p.travel);
       canvas.translate(-rect.center.dx, -rect.center.dy);
     }
-    final complete = (p == null || (i != p.from && i != p.to)) && board.isComplete(i);
-    _paintBottle(canvas, geo, _segments(i), complete, isHint: hint != null &&
-        (hint!.from == i || hint!.to == i));
+    final complete =
+        (p == null || (i != p.from && i != p.to)) && board.isComplete(i);
+    _paintBottle(
+      canvas,
+      geo,
+      _segments(i),
+      complete,
+      isHint: hint != null && (hint!.from == i || hint!.to == i),
+    );
     canvas.restore();
   }
 
@@ -140,9 +156,12 @@ class BoardPainter extends CustomPainter {
     // Hold the source high above the target so its tilted body clears the
     // target and its neighbours, even when the two bottles are side by side.
     final angle = dir * 1.05;
-    final dstGeo = BottleGeometry(dst, style.shape);
-    final desiredMouth = dstGeo.mouth.translate(-dir * src.width * 0.1, -src.height * 0.3);
-    final v = Offset(0, -src.height / 2);
+    final dstGeo = BottleGeometry(dst, style.skinId);
+    final desiredMouth = dstGeo.mouth.translate(
+      -dir * src.width * 0.1,
+      -src.height * 0.3,
+    );
+    final v = BottleGeometry.mouthFromCenter(src.size);
     final rotated = Offset(
       v.dx * math.cos(angle) - v.dy * math.sin(angle),
       v.dx * math.sin(angle) + v.dy * math.cos(angle),
@@ -153,11 +172,14 @@ class BoardPainter extends CustomPainter {
   void _paintStream(Canvas canvas, PourAnimation p) {
     final (center, angle) = _pourPose(p);
     final src = slots[p.from];
-    final v = Offset(0, -src.height / 2);
-    final mouth = center +
-        Offset(v.dx * math.cos(angle) - v.dy * math.sin(angle),
-            v.dx * math.sin(angle) + v.dy * math.cos(angle));
-    final dstGeo = BottleGeometry(slots[p.to], style.shape);
+    final v = BottleGeometry.mouthFromCenter(src.size);
+    final mouth =
+        center +
+        Offset(
+          v.dx * math.cos(angle) - v.dy * math.sin(angle),
+          v.dx * math.sin(angle) + v.dy * math.cos(angle),
+        );
+    final dstGeo = BottleGeometry(slots[p.to], style.skinId);
     final area = dstGeo.liquidArea;
     final unitH = area.height / board.capacity;
     final level = p.before.bottles[p.to].length + p.count * p.pourProgress;
@@ -166,11 +188,20 @@ class BoardPainter extends CustomPainter {
       ..color = LiquidColors.of(p.color).color
       ..strokeWidth = src.width * 0.14
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(mouth, Offset(surface.dx, math.max(surface.dy, mouth.dy)), paint);
+    canvas.drawLine(
+      mouth,
+      Offset(surface.dx, math.max(surface.dy, mouth.dy)),
+      paint,
+    );
   }
 
-  void _paintBottle(Canvas canvas, BottleGeometry geo, List<(int, double, bool)> segs,
-      bool complete, {required bool isHint}) {
+  void _paintBottle(
+    Canvas canvas,
+    BottleGeometry geo,
+    List<(int, double, bool)> segs,
+    bool complete, {
+    required bool isHint,
+  }) {
     final outline = geo.outline;
     if (style.glow != null || isHint) {
       canvas.drawPath(
@@ -191,14 +222,20 @@ class BoardPainter extends CustomPainter {
     for (final (color, amount, hidden) in segs) {
       if (amount <= 0) continue;
       final h = unitH * amount;
-      final rect = Rect.fromLTRB(geo.body.left, y - h, geo.body.right,
-          first ? geo.body.bottom + 2 : y + 0.5);
+      final rect = Rect.fromLTRB(
+        geo.body.left,
+        y - h,
+        geo.body.right,
+        first ? geo.body.bottom + 2 : y + 0.5,
+      );
       first = false;
       final c = hidden ? const Color(0xFF3B3346) : LiquidColors.of(color).color;
       canvas.drawRect(rect, Paint()..color = c);
       // Soft top surface line.
-      canvas.drawRect(Rect.fromLTWH(rect.left, y - h, rect.width, math.min(3, h)),
-          Paint()..color = Colors.white.withValues(alpha: 0.18));
+      canvas.drawRect(
+        Rect.fromLTWH(rect.left, y - h, rect.width, math.min(3, h)),
+        Paint()..color = Colors.white.withValues(alpha: 0.18),
+      );
       if (amount >= 0.999) {
         final cell = Rect.fromLTRB(area.left, y - h, area.right, y);
         if (hidden) {
@@ -210,29 +247,35 @@ class BoardPainter extends CustomPainter {
       y -= h;
     }
     canvas.restore();
-    // Glass on top.
-    canvas.drawPath(outline, Paint()..color = style.glass);
-    canvas.drawPath(
-      outline,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = style.rim.withValues(alpha: 0.85),
-    );
-    final hl = Rect.fromLTWH(geo.body.left + geo.body.width * 0.14,
-        geo.body.top + geo.body.height * 0.15, geo.body.width * 0.1, geo.body.height * 0.55);
-    canvas.drawRRect(RRect.fromRectAndRadius(hl, const Radius.circular(6)),
-        Paint()..color = Colors.white.withValues(alpha: 0.22));
-    if (complete) {
-      final cork = Rect.fromCenter(
-        center: geo.neck.topCenter.translate(0, geo.neck.height * 0.15),
-        width: geo.neck.width * 0.9,
-        height: geo.neck.height * 0.8,
+    // Glass on top: the painted sprite, without its cork band until the
+    // bottle is complete.
+    final img = sprite;
+    if (img != null) {
+      final k = img.height / BottleSpec.height;
+      final corkPx = BottleSpec.corkBottom * k;
+      final paint = Paint()..filterQuality = FilterQuality.medium;
+      final top = complete ? 0.0 : corkPx;
+      final dstTop = geo.r.top + geo.r.height * (top / img.height);
+      canvas.drawImageRect(
+        img,
+        Rect.fromLTRB(0, top, img.width.toDouble(), img.height.toDouble()),
+        Rect.fromLTRB(geo.r.left, dstTop, geo.r.right, geo.r.bottom),
+        paint,
       );
-      canvas.drawRRect(RRect.fromRectAndRadius(cork, const Radius.circular(3)),
-          Paint()..color = style.cork);
-      _paintSparkles(canvas, geo);
+    } else {
+      canvas.drawPath(
+        outline,
+        Paint()..color = Colors.white.withValues(alpha: 0.08),
+      );
+      canvas.drawPath(
+        outline,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = style.rim.withValues(alpha: 0.85),
+      );
     }
+    if (complete) _paintSparkles(canvas, geo);
   }
 
   void _paintSparkles(Canvas canvas, BottleGeometry geo) {
@@ -245,7 +288,10 @@ class BoardPainter extends CustomPainter {
     for (var k = 0; k < pts.length; k++) {
       final phase = (sparkle + k / pts.length) % 1.0;
       final s = 2.5 + 3.5 * math.sin(phase * math.pi);
-      final paint = Paint()..color = AppColors.gold.withValues(alpha: 0.5 + 0.5 * math.sin(phase * math.pi));
+      final paint = Paint()
+        ..color = AppColors.gold.withValues(
+          alpha: 0.5 + 0.5 * math.sin(phase * math.pi),
+        );
       final c = pts[k];
       final path = Path()
         ..moveTo(c.dx, c.dy - s)
@@ -309,33 +355,66 @@ class BoardPainter extends CustomPainter {
           ..lineTo(c.dx - s * 0.8, c.dy)
           ..close();
       case LiquidSymbol.square:
-        path.addRect(Rect.fromCenter(center: c, width: s * 1.7, height: s * 1.7));
+        path.addRect(
+          Rect.fromCenter(center: c, width: s * 1.7, height: s * 1.7),
+        );
       case LiquidSymbol.drop:
         path
           ..moveTo(c.dx, c.dy - s * 1.2)
           ..quadraticBezierTo(c.dx + s * 1.1, c.dy + s * 0.2, c.dx, c.dy + s)
-          ..quadraticBezierTo(c.dx - s * 1.1, c.dy + s * 0.2, c.dx, c.dy - s * 1.2)
+          ..quadraticBezierTo(
+            c.dx - s * 1.1,
+            c.dy + s * 0.2,
+            c.dx,
+            c.dy - s * 1.2,
+          )
           ..close();
       case LiquidSymbol.moon:
         final outer = Path()..addOval(Rect.fromCircle(center: c, radius: s));
         final inner = Path()
-          ..addOval(Rect.fromCircle(center: c.translate(s * 0.5, -s * 0.2), radius: s * 0.85));
-        canvas.drawPath(Path.combine(PathOperation.difference, outer, inner), paint);
+          ..addOval(
+            Rect.fromCircle(
+              center: c.translate(s * 0.5, -s * 0.2),
+              radius: s * 0.85,
+            ),
+          );
+        canvas.drawPath(
+          Path.combine(PathOperation.difference, outer, inner),
+          paint,
+        );
         return;
       case LiquidSymbol.heart:
         path
           ..moveTo(c.dx, c.dy + s)
-          ..cubicTo(c.dx - s * 1.6, c.dy - s * 0.2, c.dx - s * 0.6, c.dy - s * 1.4, c.dx, c.dy - s * 0.4)
-          ..cubicTo(c.dx + s * 0.6, c.dy - s * 1.4, c.dx + s * 1.6, c.dy - s * 0.2, c.dx, c.dy + s)
+          ..cubicTo(
+            c.dx - s * 1.6,
+            c.dy - s * 0.2,
+            c.dx - s * 0.6,
+            c.dy - s * 1.4,
+            c.dx,
+            c.dy - s * 0.4,
+          )
+          ..cubicTo(
+            c.dx + s * 0.6,
+            c.dy - s * 1.4,
+            c.dx + s * 1.6,
+            c.dy - s * 0.2,
+            c.dx,
+            c.dy + s,
+          )
           ..close();
       case LiquidSymbol.plus:
         path
           ..addRect(Rect.fromCenter(center: c, width: s * 2, height: s * 0.6))
           ..addRect(Rect.fromCenter(center: c, width: s * 0.6, height: s * 2));
       case LiquidSymbol.ring:
-        canvas.drawCircle(c, s * 0.8, paint
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = s * 0.45);
+        canvas.drawCircle(
+          c,
+          s * 0.8,
+          paint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = s * 0.45,
+        );
         return;
     }
     canvas.drawPath(path, paint);
@@ -365,7 +444,9 @@ List<Rect> layoutBottles(Size size, int count) {
     final x0 = (size.width - rowWidth) / 2;
     final cx = x0 + colW * (col + 0.5);
     final cy = rowH * (row + 0.5) + bottleH * 0.06;
-    out.add(Rect.fromCenter(center: Offset(cx, cy), width: bottleW, height: bottleH));
+    out.add(
+      Rect.fromCenter(center: Offset(cx, cy), width: bottleW, height: bottleH),
+    );
   }
   return out;
 }
