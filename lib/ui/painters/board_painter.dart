@@ -231,11 +231,7 @@ class BoardPainter extends CustomPainter {
       first = false;
       final c = hidden ? const Color(0xFF3B3346) : LiquidColors.of(color).color;
       canvas.drawRect(rect, Paint()..color = c);
-      // Soft top surface line.
-      canvas.drawRect(
-        Rect.fromLTWH(rect.left, y - h, rect.width, math.min(3, h)),
-        Paint()..color = Colors.white.withValues(alpha: 0.18),
-      );
+      if (!hidden) _paintShading(canvas, rect, y - h, h);
       if (amount >= 0.999) {
         final cell = Rect.fromLTRB(area.left, y - h, area.right, y);
         if (hidden) {
@@ -276,6 +272,45 @@ class BoardPainter extends CustomPainter {
       );
     }
     if (complete) _paintSparkles(canvas, geo);
+  }
+
+  /// Soft glassy light on each layer, as in the palette mockup: darker
+  /// violet edges left and right, a white sheen fading down from the top of
+  /// the layer, a slight shadow at its base and a thin line between layers.
+  void _paintShading(Canvas canvas, Rect rect, double top, double h) {
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [
+            Color(0x2B1B0B40),
+            Color(0x00000000),
+            Color(0x00000000),
+            Color(0x35291349),
+          ],
+          stops: [0, 0.24, 0.76, 1],
+        ).createShader(rect),
+    );
+    final layer = Rect.fromLTWH(rect.left, top, rect.width, h);
+    canvas.drawRect(
+      layer,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0x44FFFFFF),
+            Color(0x00FFFFFF),
+            Color(0x00FFFFFF),
+            Color(0x14220B2F),
+          ],
+          stops: [0, 0.12, 0.75, 1],
+        ).createShader(layer),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(rect.left, top, rect.width, math.min(1.2, h)),
+      Paint()..color = const Color(0x60261339),
+    );
   }
 
   void _paintSparkles(Canvas canvas, BottleGeometry geo) {

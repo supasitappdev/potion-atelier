@@ -50,17 +50,18 @@ class LiquidStyle {
 /// The 10 potion liquids, picked for contrast against each other and the
 /// dark backgrounds. Index = color id in level data.
 class LiquidColors {
+  // "Jewel Glow" palette (Off's palette A, 2026-12-16).
   static const all = <LiquidStyle>[
-    LiquidStyle('Ruby', Color(0xFFE5484D), LiquidSymbol.circle),
-    LiquidStyle('Amber', Color(0xFFF2994A), LiquidSymbol.triangle),
-    LiquidStyle('Sunbeam', Color(0xFFF5D547), LiquidSymbol.star),
-    LiquidStyle('Fern', Color(0xFF4CB963), LiquidSymbol.diamond),
-    LiquidStyle('Lagoon', Color(0xFF2BC4C9), LiquidSymbol.square),
-    LiquidStyle('Sapphire', Color(0xFF3A6FF7), LiquidSymbol.drop),
-    LiquidStyle('Amethyst', Color(0xFF9B59D0), LiquidSymbol.moon),
-    LiquidStyle('Rosewater', Color(0xFFF27BB6), LiquidSymbol.heart),
-    LiquidStyle('Umber', Color(0xFF8B5A3C), LiquidSymbol.plus),
-    LiquidStyle('Pearl', Color(0xFFE9ECF2), LiquidSymbol.ring),
+    LiquidStyle('Ruby', Color(0xFFE93651), LiquidSymbol.circle),
+    LiquidStyle('Amber', Color(0xFFFF852B), LiquidSymbol.triangle),
+    LiquidStyle('Sunbeam', Color(0xFFFFDA36), LiquidSymbol.star),
+    LiquidStyle('Emerald', Color(0xFF12B875), LiquidSymbol.diamond),
+    LiquidStyle('Turquoise', Color(0xFF3BE3EB), LiquidSymbol.square),
+    LiquidStyle('Sapphire', Color(0xFF3375EF), LiquidSymbol.drop),
+    LiquidStyle('Amethyst', Color(0xFF9649E8), LiquidSymbol.moon),
+    LiquidStyle('Rose', Color(0xFFF455C1), LiquidSymbol.heart),
+    LiquidStyle('Lime', Color(0xFFA6E637), LiquidSymbol.plus),
+    LiquidStyle('Pearl', Color(0xFFFFF4E1), LiquidSymbol.ring),
   ];
 
   static LiquidStyle of(int id) => all[id % all.length];
