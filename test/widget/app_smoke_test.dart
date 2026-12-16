@@ -72,4 +72,18 @@ void main() {
       await tester.pumpAndSettle();
     }
   });
+
+  testWidgets('tester code in Settings unlocks every level', (tester) async {
+    final app = await pumpApp(tester);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tester code'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'POTION300');
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(app.isUnlocked(app.adventureCount), isTrue);
+    expect(find.text('All Adventure levels unlocked.'), findsOneWidget);
+  });
 }

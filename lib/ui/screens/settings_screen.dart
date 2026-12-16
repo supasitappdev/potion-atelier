@@ -158,38 +158,53 @@ const showTesterTools = kDebugMode || bool.fromEnvironment('FAKE_SERVICES');
 
 Future<void> _enterTesterCode(BuildContext context) async {
   final app = AppScope.read(context);
-  final controller = TextEditingController();
   final code = await showDialog<String>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Tester code'),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        textCapitalization: TextCapitalization.characters,
-        style: const TextStyle(color: AppColors.cream),
-        decoration: const InputDecoration(hintText: 'Enter code'),
-        onSubmitted: (v) => Navigator.pop(ctx, v),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, controller.text),
-          child: const Text('Apply'),
-        ),
-      ],
-    ),
+    builder: (_) => const _TesterCodeDialog(),
   );
-  controller.dispose();
   if (code == null || !context.mounted) return;
   showToast(
     context,
-    app.applyTesterCode(code)
-        ? 'All Adventure levels unlocked.'
-        : 'Unknown code.',
+    app.applyTesterCode(code) ? 'All Adventure levels unlocked.' : 'Unknown code.',
+  );
+}
+
+/// Owns its text controller so it is disposed with the dialog, after the
+/// closing animation, not while the field is still on screen.
+class _TesterCodeDialog extends StatefulWidget {
+  const _TesterCodeDialog();
+
+  @override
+  State<_TesterCodeDialog> createState() => _TesterCodeDialogState();
+}
+
+class _TesterCodeDialogState extends State<_TesterCodeDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Tester code'),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      textCapitalization: TextCapitalization.characters,
+      style: const TextStyle(color: AppColors.cream),
+      decoration: const InputDecoration(hintText: 'Enter code'),
+      onSubmitted: (v) => Navigator.pop(context, v),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(
+        onPressed: () => Navigator.pop(context, _controller.text),
+        child: const Text('Apply'),
+      ),
+    ],
   );
 }
 
