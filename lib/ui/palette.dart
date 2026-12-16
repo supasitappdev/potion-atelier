@@ -1,17 +1,44 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Brand palette from the GDD art section.
+/// "Magic & Cozy" palette from the redesign mockup (design_tokens.json).
+/// The older names stay as aliases so every screen picks up the new look.
 class AppColors {
-  static const forest = Color(0xFF192B29);
-  static const mystic = Color(0xFF30243E);
-  static const wood = Color(0xFF79563E);
-  static const gold = Color(0xFFD8B36B);
-  static const parchment = Color(0xFFF2E5CB);
-  static const ink = Color(0xFF2A1F17);
+  static const nightPurple = Color(0xFF3B2567);
+  static const deepIndigo = Color(0xFF1F1B3B);
+  static const gold = Color(0xFFF6C765);
+  static const goldDeep = Color(0xFFD89A35);
+  static const cream = Color(0xFFF9EBD3);
+  static const rose = Color(0xFFE97BA3);
+  static const mint = Color(0xFF7ED6B0);
+  static const sky = Color(0xFF7DB7FF);
+  static const lavender = Color(0xFFB390FF);
+
+  /// Panels, sheets and dialogs.
+  static const panel = Color(0xFF2C1F4F);
+
+  /// Dark outline / text on gold and cream.
+  static const ink = Color(0xFF2A1A3F);
+
+  // Aliases used across the screens.
+  static const forest = deepIndigo;
+  static const mystic = panel;
+  static const wood = Color(0xFF5A3A8C);
+  static const parchment = cream;
 }
 
 /// Shapes drawn on each liquid so the puzzle never relies on color alone.
-enum LiquidSymbol { circle, triangle, star, diamond, square, drop, moon, heart, plus, ring }
+enum LiquidSymbol {
+  circle,
+  triangle,
+  star,
+  diamond,
+  square,
+  drop,
+  moon,
+  heart,
+  plus,
+  ring,
+}
 
 class LiquidStyle {
   const LiquidStyle(this.name, this.color, this.symbol);

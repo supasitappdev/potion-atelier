@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/economy.dart';
 import '../../core/game_session.dart';
+import '../art/art.dart';
 import '../palette.dart';
 import '../widgets/common.dart';
 
@@ -48,37 +49,90 @@ class _ResultSheetState extends State<_ResultSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.auto_awesome, color: AppColors.gold, size: 48),
-            const SizedBox(height: 8),
-            Text(daily ? 'Daily Ritual complete!' : 'Potion brewed!',
-                style: const TextStyle(
-                    fontSize: 26, color: AppColors.parchment, fontWeight: FontWeight.bold)),
+            SizedBox(
+              height: 130,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    left: 40,
+                    top: 10,
+                    child: ArtImage(Art.item('fx_sparkle'), size: 40),
+                  ),
+                  Positioned(
+                    right: 40,
+                    top: 30,
+                    child: ArtImage(Art.item('fx_sparkle'), size: 30),
+                  ),
+                  ArtImage(Art.mascot('happy'), size: 130),
+                ],
+              ),
+            ),
+            Text(
+              daily ? 'Daily Ritual complete!' : 'Potion brewed!',
+              style: const TextStyle(
+                fontSize: 26,
+                color: AppColors.gold,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             const SizedBox(height: 6),
-            Text('${widget.session.moveCount} pours',
-                style: const TextStyle(color: AppColors.parchment)),
+            Text(
+              '${widget.session.moveCount} pours',
+              style: const TextStyle(color: AppColors.parchment),
+            ),
             const SizedBox(height: 14),
             if (reward.gold > 0)
-              Text('+${reward.gold + _doubled} Gold',
-                  style: const TextStyle(
-                      fontSize: 22, color: AppColors.gold, fontWeight: FontWeight.bold))
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const ArtImage(Art.coin, size: 34),
+                  const SizedBox(width: 6),
+                  Text(
+                    '+${reward.gold + _doubled} Gold',
+                    style: const TextStyle(
+                      fontSize: 22,
+                      color: AppColors.gold,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              )
             else
-              Text(daily ? 'Already claimed today' : 'Replay: no Gold this time',
-                  style: TextStyle(color: AppColors.parchment.withValues(alpha: 0.7))),
+              Text(
+                daily ? 'Already claimed today' : 'Replay: no Gold this time',
+                style: TextStyle(
+                  color: AppColors.parchment.withValues(alpha: 0.7),
+                ),
+              ),
             if (daily) ...[
               const SizedBox(height: 6),
-              Text('Streak: ${app.save.streak} day${app.save.streak == 1 ? '' : 's'}',
-                  style: const TextStyle(color: AppColors.parchment)),
+              Text(
+                'Streak: ${app.save.streak} day${app.save.streak == 1 ? '' : 's'}',
+                style: const TextStyle(color: AppColors.parchment),
+              ),
             ],
             for (final p in reward.newPotions) ...[
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.parchment,
-                  borderRadius: BorderRadius.circular(12),
+                padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
+                decoration: panelDecoration(cream: true),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ArtImage(Art.potion(p.id), size: 44),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'New recipe in your Grimoire: ${p.name}',
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                child: Text('New recipe in your Grimoire: ${p.name}',
-                    style: const TextStyle(color: AppColors.ink)),
               ),
             ],
             const SizedBox(height: 18),
@@ -91,7 +145,7 @@ class _ResultSheetState extends State<_ResultSheet> {
                         child: AtelierButton(
                           label: 'Double it',
                           subtitle: 'Watch a short video',
-                          icon: Icons.play_circle_outline,
+                          iconAsset: Art.icon('video_ad'),
                           onPressed: _busy
                               ? null
                               : () async {
@@ -111,12 +165,16 @@ class _ResultSheetState extends State<_ResultSheet> {
               AtelierButton(
                 label: 'Next level',
                 primary: true,
-                onPressed: _busy ? null : () => Navigator.pop(context, ResultAction.next),
+                onPressed: _busy
+                    ? null
+                    : () => Navigator.pop(context, ResultAction.next),
               ),
             const SizedBox(height: 10),
             AtelierButton(
               label: 'Back to the atelier',
-              onPressed: _busy ? null : () => Navigator.pop(context, ResultAction.home),
+              onPressed: _busy
+                  ? null
+                  : () => Navigator.pop(context, ResultAction.home),
             ),
           ],
         ),
